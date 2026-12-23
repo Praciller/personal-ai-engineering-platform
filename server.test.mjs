@@ -39,6 +39,17 @@ test('HTTP demo handles public traffic, runs workers in order, and correlates lo
   assert.equal((await fetch(base + '/api/demo')).status, 404);
 });
 
+test('direct entrypoint attempts to listen on the configured port', async () => {
+  const entrypoint = fileURLToPath(new URL('./server.mjs', import.meta.url));
+  await assert.rejects(
+    promisify(execFile)(process.execPath, [entrypoint], {
+      env: { ...process.env, PORT: 'invalid' },
+      timeout: 10_000
+    }),
+    error => error.code === 1 && /ERR_SOCKET_BAD_PORT/.test(error.stderr)
+  );
+});
+
 test('deployment smoke test validates the SHA served by the demo API', async t => {
   const commit = 'a'.repeat(40);
   const previousCommit = process.env.VERCEL_GIT_COMMIT_SHA;

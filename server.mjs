@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const incident = {
   id: 'orders-ingestion-example',
@@ -75,6 +76,6 @@ export function makeServer(log = logEvent) {
   return createServer((request, response) => handleRequest(request, response, request.url, log));
 }
 
-if (process.argv[1] && import.meta.url === new URL(process.argv[1], 'file:').href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   makeServer().listen(Number(process.env.PORT ?? 8080), '0.0.0.0');
 }
