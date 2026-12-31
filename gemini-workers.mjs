@@ -66,22 +66,16 @@ export async function main(key = process.env.GEMINI_API_KEY, client = fetch) {
   }
   const requestId = randomUUID();
   try {
-    const common = { key, client, requestId };
     const assessment = await runWorker({
-      ...common,
       name: 'triage',
       instruction: 'Summarize the synthetic incident in one sentence without inventing facts.',
       input: incident,
-      field: 'assessment'
+      field: 'assessment',
+      key,
+      client,
+      requestId
     });
-    const recommendation = await runWorker({
-      ...common,
-      name: 'review',
-      instruction: 'Recommend one safe manual next action based on the original facts and assessment.',
-      input: { incident, assessment },
-      field: 'recommendation'
-    });
-    console.log(JSON.stringify({ severity: 'INFO', requestId, message: 'Review completed', recommendation }));
+    console.log(JSON.stringify({ severity: 'INFO', requestId, message: 'Triage completed', assessment }));
     return 0;
   } catch (error) {
     console.error(JSON.stringify({ severity: 'ERROR', requestId, message: error.message }));
