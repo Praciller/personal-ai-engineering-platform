@@ -26,8 +26,8 @@ test('direct invocation without a key fails before any request', async () => {
   ));
 });
 
-test('main passes the triage assessment to the review worker', async t => {
-  t.mock.method(console, 'log', () => {});
+test('main passes the triage assessment to the review worker and logs its recommendation', async t => {
+  const logs = t.mock.method(console, 'log', () => {});
   const { main } = await import(script);
   const replies = [{ assessment: 'Two checks failed.' }, { recommendation: 'Hold the batch.' }];
   const requests = [];
@@ -43,6 +43,9 @@ test('main passes the triage assessment to the review worker', async t => {
   const prompts = requests.map(({ options }) => JSON.parse(options.body).contents[0].parts[0].text);
   assert.match(prompts[0], /duplicate order IDs/);
   assert.match(prompts[1], /Two checks failed\./);
+  const entries = logs.mock.calls.map(call => JSON.parse(call.arguments[0]));
+  assert.equal(entries.at(-1).recommendation, 'Hold the batch.');
+  assert.equal(entries.at(-1).requestId, entries[0].requestId);
 });
 
 test('main reports a failed request and skips the review worker', async t => {

@@ -74,13 +74,14 @@ export async function main(key = process.env.GEMINI_API_KEY, client = fetch) {
       input: incident,
       field: 'assessment'
     });
-    await runWorker({
+    const recommendation = await runWorker({
       ...common,
       name: 'review',
       instruction: 'Recommend one safe manual next action based on the original facts and assessment.',
       input: { incident, assessment },
       field: 'recommendation'
     });
+    console.log(JSON.stringify({ severity: 'INFO', requestId, message: 'Review completed', recommendation }));
     return 0;
   } catch (error) {
     console.error(JSON.stringify({ severity: 'ERROR', requestId, message: error.message }));
