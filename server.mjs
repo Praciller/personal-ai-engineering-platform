@@ -55,7 +55,9 @@ export function handleRequest(request, response, url = request.url, log = logEve
     });
     response.end(type === 'application/json' ? JSON.stringify(payload) : payload);
   };
-  switch (`${request.method} ${url}`) {
+  const method = request.method === 'HEAD' ? 'GET' : request.method;
+  const path = url.split('?', 1)[0];
+  switch (`${method} ${path}`) {
     case 'GET /':
       return send(200, readFileSync(new URL('./index.html', import.meta.url)), 'text/html; charset=utf-8');
     case 'GET /demo.js':
