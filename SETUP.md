@@ -1,6 +1,6 @@
 # Personal AI Engineering Platform
 
-The public demo executes two rules-based workers over one synthetic data-quality incident. It requires no credentials or external APIs. The separate live Gemini workflow runs two model-backed workers manually against synthetic inputs, with no tools or automatic retries.
+The public demo executes two rules-based workers over one synthetic data-quality incident. It requires no credentials or external APIs. The separate live Gemini workflow runs two model-backed workers manually against synthetic inputs, with no tools, and logs the review recommendation. A Gemini 503 is retried once.
 
 ## Local verification
 
