@@ -17,3 +17,19 @@ jobs:
         with:
           node-version: '24'
       - run: npm test
+      - name: Build the container image
+        run: docker build --tag demo .
+      - name: Check the running container
+        run: |
+          docker run --detach --name demo --publish 127.0.0.1:8080:8080 demo
+          for _ in $(seq 30); do
+            health=$(docker inspect --format '{{.State.Health.Status}}' demo)
+            [ "$health" = healthy ] && break
+            sleep 1
+          done
+          if [ "$health" != healthy ]; then
+            echo "Container health: $health"
+            docker logs demo
+            exit 1
+          fi
+          DEMO_URL=http://127.0.0.1:8080 node scripts/smoke-demo.mjs

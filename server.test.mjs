@@ -39,6 +39,31 @@ test('HTTP demo handles public traffic, runs workers in order, and correlates lo
   assert.equal((await fetch(base + '/api/demo')).status, 404);
 });
 
+test('routes ignore query strings, answer HEAD, and keep 404 for unknown paths', async t => {
+  const server = makeServer(() => {}).listen(0, '127.0.0.1');
+  t.after(() => server.close());
+  await once(server, 'listening');
+  const base = `http://127.0.0.1:${server.address().port}`;
+  const status = async (method, path) => {
+    const response = await fetch(base + path, { method });
+    const body = await response.text();
+    if (method === 'HEAD') assert.equal(body, '');
+    return response.status;
+  };
+
+  for (const path of ['/', '/?utm=x', '/demo.js?v=1', '/api/health?probe=1']) {
+    assert.equal(await status('GET', path), 200, `GET ${path}`);
+    assert.equal(await status('HEAD', path), 200, `HEAD ${path}`);
+  }
+  assert.equal(await status('POST', '/api/demo?utm=x'), 200);
+
+  for (const path of ['/unknown', '/unknown?utm=x', '/api/health/', '/api/demo']) {
+    assert.equal(await status('GET', path), 404, `GET ${path}`);
+    assert.equal(await status('HEAD', path), 404, `HEAD ${path}`);
+  }
+  assert.equal(await status('POST', '/'), 404);
+});
+
 test('direct entrypoint attempts to listen on the configured port', async () => {
   const entrypoint = fileURLToPath(new URL('./server.mjs', import.meta.url));
   await assert.rejects(

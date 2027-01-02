@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 
 const model = 'gemini-3.5-flash-lite';
 const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
@@ -13,9 +14,9 @@ const textResult = field => ({
   required: [field]
 });
 
-async function runWorker({ name, instruction, input, field, key, requestId }) {
+async function runWorker({ name, instruction, input, field, key, client, requestId }) {
   const start = performance.now();
-  const request = () => fetch(endpoint, {
+  const request = () => client(endpoint, {
     method: 'POST',
     redirect: 'error',
     signal: AbortSignal.timeout(35_000),
@@ -58,30 +59,30 @@ async function runWorker({ name, instruction, input, field, key, requestId }) {
   return result;
 }
 
-const key = process.env.GEMINI_API_KEY;
-if (!key) {
-  console.error('Set GEMINI_API_KEY from the dedicated unbilled AI Studio project.');
-  process.exitCode = 1;
-} else {
+export async function main(key = process.env.GEMINI_API_KEY, client = fetch) {
+  if (!key) {
+    console.error('Set GEMINI_API_KEY from the dedicated unbilled AI Studio project.');
+    return 1;
+  }
   const requestId = randomUUID();
   try {
-    const common = { key, requestId };
     const assessment = await runWorker({
-      ...common,
       name: 'triage',
       instruction: 'Summarize the synthetic incident in one sentence without inventing facts.',
       input: incident,
-      field: 'assessment'
+      field: 'assessment',
+      key,
+      client,
+      requestId
     });
-    await runWorker({
-      ...common,
-      name: 'review',
-      instruction: 'Recommend one safe manual next action based on the original facts and assessment.',
-      input: { incident, assessment },
-      field: 'recommendation'
-    });
+    console.log(JSON.stringify({ severity: 'INFO', requestId, message: 'Triage completed', assessment }));
+    return 0;
   } catch (error) {
     console.error(JSON.stringify({ severity: 'ERROR', requestId, message: error.message }));
-    process.exitCode = 1;
+    return 1;
   }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exitCode = await main();
 }
